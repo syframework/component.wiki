@@ -3,7 +3,7 @@
 This is what happens when we render (echo) a component
 ```mermaid
 graph TD;
-    A[Added] --> B[Mount] --> C(Render sub components) --> D[Mounted] --> E(Render current component);
+    Init([Construct and render]) --> A[Added] --> B[Mount] --> C(Render sub components) --> D[Mounted] --> E(Render current component);
 ```
 
 We can add hooks that are called during different moments at component rendering process:
@@ -59,7 +59,7 @@ A Mounted
 
 ## When do I need to use these hooks?
 
-As a best practice, we recommend to make initilization stuff during the mount stage:
+As a best practice, we recommend to make all the "setVar" stuff during the mount stage. Then we ensure that all the parent component translators at transmitted before calling the translation method (underscore):
 
 ```php
 <?php
@@ -69,16 +69,34 @@ use Sy\Component;
 class MyComponent extends Component {
 
 	public function __construct() {
+		$this->addTranslator(__DIR__ . '/lang');
+		$this->setTemplateFile(__DIR__ . '/mycomponent.tpl');
 		$this->mount(fn() => $this->init());
 	}
 
 	private function init() {
-		$this->addTranslator(__DIR__ . '/lang');
-		$this->setTemplateFile(__DIR__ . '/mycomponent.tpl');
 		$this->setVars([
-			'HELLO' => $this->_('hello'),
-			'B' => new B()
+			'HELLO'     => $this->_('hello'),
+			'WORLD'     => $this->_('world'),
+			'COMP_SLOT' => new MyOtherComponent(),
 		]);
+	}
+
+}
+
+class MyOtherComponent extends Component {
+
+	public function __construct() {
+		$this->setTemplateFile(__DIR__ . '/myothercomponent.tpl');
+
+		//!\\ Be careful here, 'hello' can not be translated with the translator of MyComponent because it is not transmitted yet at the construction stage
+		$this->setVar('HELLO' => $this->_('hello'));
+
+		$this->mount(fn() => $this->init());
+	}
+
+	private function init() {
+		$this->setVar('WORLD' => $this->_('world'));
 	}
 
 }
