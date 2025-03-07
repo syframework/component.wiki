@@ -79,6 +79,7 @@ class B extends Component {
 
 echo new A();
 ```
+[Run this script](http://syframework.alwaysdata.net/b1t)
 
 Will result:
 ```
