@@ -19,42 +19,81 @@ The Component class has 3 methods for registering callbacks for these events:
 Example:
 ```php
 <?php
+
 use Sy\Component;
 
-$a = new Component();
-$a->mounted(function () {
-    echo 'A Mounted' . PHP_EOL;
-});
-$a->mount(function () {
-    echo 'A Mount' . PHP_EOL;
-});
-$a->added(function () {
-    echo 'A Added' . PHP_EOL;
-});
+class A extends Component {
+	
+	public function __construct() {
+		echo 'A Construct' . PHP_EOL;
+		
+		$this->mounted(function () {
+		    echo 'A Mounted' . PHP_EOL;
+		});
+		
+		$this->mount(function () {
+		    echo 'A Mount' . PHP_EOL;
+		    $this->setVar('SLOT', new B());
+		});
+		
+		$this->added(function () {
+		    echo 'A Added' . PHP_EOL;
+		});		
+	}
+	
+	public function __toString() {
+		echo 'A Render start' . PHP_EOL;
+		$res = parent::__toString();
+		echo 'A Render end' . PHP_EOL;
+		return $res;
+	}
+	
+}
 
-$b = new Component();
-$b->mounted(function () {
-    echo 'B Mounted' . PHP_EOL;
-});
-$b->mount(function () {
-    echo 'B Mount' . PHP_EOL;
-});
-$b->added(function () {
-    echo 'B Added' . PHP_EOL;
-});
+class B extends Component {
+	
+	public function __construct() {
+		echo 'B Construct' . PHP_EOL;
+		
+		$this->mounted(function () {
+		    echo 'B Mounted' . PHP_EOL;
+		});
+		
+		$this->mount(function () {
+		    echo 'B Mount' . PHP_EOL;
+		});
+		
+		$this->added(function () {
+		    echo 'B Added' . PHP_EOL;
+		});		
+	}
+	
+	public function __toString() {
+		echo 'B Render start' . PHP_EOL;
+		$res = parent::__toString();
+		echo 'B Render end' . PHP_EOL;
+		return $res;
+	}
+	
+}
 
-$a->setVar('SLOT', $b); // B is added into A
-echo $a; // Render A
+echo new A();
 ```
 
 Will result:
 ```
-B Added
+A Construct
+A Render start
 A Added
 A Mount
+B Construct
+B Added
+B Render start
 B Mount
 B Mounted
+B Render end
 A Mounted
+A Render end
 ```
 
 ## When do I need to use these hooks?
