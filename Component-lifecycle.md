@@ -4,12 +4,12 @@ A component is a stringable object: rendering it (`echo $component` or `$compone
 
 Two distinct moments must be separated:
 
-1. **Attach**: the component is added into a parent with `setVar()`, `setComponent()` or `setBlock()`.
+1. **Attach**: the component is added into a parent with `setVar()` or `setBlock()`.
 2. **Render**: the component tree is turned into a string.
 
 ```mermaid
 graph TD;
-    N["new MyComponent()"] --> S["setVar() / setComponent() / setBlock()<br/>attach to a parent"];
+    N["new MyComponent()"] --> S["setVar() / setBlock()<br/>attach to a parent"];
     S --> AD["Added"];
     AD --> R["echo / render()"];
     R --> AD2["Added<br/>(root component only, if not fired yet)"];
@@ -21,6 +21,8 @@ graph TD;
 ```
 
 The `Added` event belongs to the **attach** phase. It is fired during `render()` only for a component that was never attached to a parent (the root component).
+
+> **Note about `setComponent()`.** It was introduced when `setVar()` only accepted strings, and it is now a strict alias of `setVar()`: `setComponent($where, $component, $append)` simply calls `setVar($where, $component, $append)`. It is kept for backward compatibility and behaves exactly the same way, including the translator transmission and the `Added` event. Prefer `setVar()` in new code, which handles both strings and components.
 
 ## The three events
 
