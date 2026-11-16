@@ -24,6 +24,53 @@ The `Added` event belongs to the **attach** phase. It is fired during `render()`
 
 > **Note about `setComponent()`.** It was introduced when `setVar()` only accepted strings, and it is now a strict alias of `setVar()`: `setComponent($where, $component, $append)` simply calls `setVar($where, $component, $append)`. It is kept for backward compatibility and behaves exactly the same way, including the translator transmission and the `Added` event. Prefer `setVar()` in new code, which handles both strings and components.
 
+## The constructor
+
+`Sy\Component::__construct()` is intentionally empty. Subclasses do not need to call
+`parent::__construct()`; the call is still accepted only for backward compatibility with
+legacy code. Template creation is lazy, so this has no functional cost.
+
+The constructor is the right place for **static wiring**:
+
+* `setTemplateFile()` / `setTemplateContent()`;
+* `addTranslator()`;
+* `addCssLink()` / `addJsLink()` (web components);
+* hook registration: `added()`, `mount()`, `mounted()`.
+
+Content, translations and child components belong to the **mount** stage (see
+[When do I need to use these hooks?](#when-do-i-need-to-use-these-hooks)):
+
+```php
+<?php
+
+use Sy\Component;
+
+class MyComponent extends Component {
+
+	public function __construct() {
+		$this->setTemplateFile(__DIR__ . '/mycomponent.tpl');
+		$this->addTranslator(__DIR__ . '/lang');
+
+		$this->mount(function () {
+			$this->init();
+		});
+	}
+
+	private function init() {
+		$this->setVars([
+			'HELLO' => $this->_('hello'),
+			'CHILD' => new MyChildComponent(),
+		]);
+	}
+
+}
+```
+
+> **Hierarchy caveat.** Relying on the empty base constructor is safe only as long as no
+> intermediate class defines a real constructor. If your own hierarchy adds one,
+> subclasses that omit `parent::__construct()` will silently skip it: add the call back
+> at that point.
+
 ## The three events
 
 | Event | Fired when | Register with | Typical use |
@@ -66,6 +113,22 @@ The rendered string is cached on the instance at the end of the first render:
 These cases fail silently, which is the main lifecycle pitfall: always register hooks and set variables **before** the first render, typically in the constructor (`added`, `mount`) or inside `mount` (`setVar`).
 
 There is no `unmount`, `detach` or `reset` method. A component is rendered once; use a new instance to render it again with different data.
+
+## Markup-less components
+
+A component stored in a var or a block is rendered even when the template does not use
+the corresponding slot. A `Sy\Component\WebComponent` that only contributes CSS/JS can
+therefore be attached to a dummy slot that does not exist in the template:
+
+```php
+$this->setVar('DUMMY', new MyJsOnlyComponent());
+```
+
+The markup produced by the child (usually nothing) is discarded, and its CSS/JS are
+merged into its parent and, recursively, into every `WebComponent` ancestor when the
+child is rendered. See the
+[sy/webcomponent README](https://github.com/syframework/webcomponent#component-without-markup)
+for the full pattern and its timing constraints.
 
 ## Example
 
